@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic Admin Dashboard</title>
+<style>
+body{font-family:'Poppins',sans-serif;margin:0;background:#F4F7FB;color:#222;}
+header{background:#4a90e2;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+header h1{margin:0;font-size:1.4rem;}
+.header-buttons{display:flex;gap:10px;}
+button{background:#2d6db6;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;}
+main{padding:20px;display:flex;gap:20px;flex-wrap:wrap;}
+section{background:#fff;padding:16px;border-radius:12px;width:460px;box-shadow:0 6px 18px rgba(0,0,0,0.05);} 
+h2{margin-top:0;}
+.table-box{max-height:240px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;padding:10px;}
+.patient-item,.appt-item,.service-item{padding:8px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;}
+.patient-item:hover,.appt-item:hover,.service-item:hover{background:#f0f6ff;}
+.statusDot{height:10px;width:10px;border-radius:50%;display:inline-block;margin-right:6px;}
+.online{background:#27c93f;} .offline{background:#999;}
+input,select{width:100%;padding:8px;margin-top:6px;border:1px solid #ccc;border-radius:8px;}
+
+</style>
+</head>
+<body>
+<header>
+<h1>Admin Dashboard</h1>
+<div class="header-buttons">
+  <button onclick="openChatPanel()">Chat Panel</button>
+  <button onclick="openChangePassword()">Change Password</button>
+  <button onclick="logoutAdmin()">Logout</button>
+</div>
+
+</header>
+
+<main>
+<!-- PATIENTS LIST -->
+<section>
+<h2>Patients</h2>
+<div id="patientsBox" class="table-box"></div>
+</section>
+
+<!-- PERSONAL & CONTACT -->
+<section id="personalContact" class="card">
+<h2>Personal & Contact Information</h2>
+<div id="personalContactContent">Select a patient to view details</div>
+</section>
+
+<!-- MEDICAL & DENTAL HISTORY -->
+<section id="medicalDentalHistory" class="card">
+<h2>Medical & Dental History</h2>
+<div id="historyContent">Select a patient to view details</div>
+</section>
+
+<!-- APPOINTMENTS MANAGEMENT -->
+<section>
+<h2>Appointments</h2>
+<div id="appointmentsBox" class="table-box"></div>
+</section>
+
+<!-- UPDATE PAYMENT -->
+<section>
+<h2>Update Payment</h2>
+<label>Appointment ID</label>
+<input id="payApptId" type="text">
+<label>Status</label>
+<select id="payStatus">
+<option value="Paid">Paid</option>s
+<option value="Unpaid">Unpaid</option>
+</select>
+<button style="margin-top:10px" onclick="updatePayment()">Save Payment</button>
+</section>
+
+<!-- MANAGE SERVICES -->
+<section id="manageServices" class="card">
+<h2>Manage Services</h2>
+<ul id="servicesList"></ul>
+<label>Service Name</label>
+<input id="newServiceName" placeholder="Service name">
+<label>Price</label>
+<input id="newServicePrice" type="number" placeholder="₱">
+<button style="margin-top:10px" onclick="addService()">Add / Update Service</button>
+</section>
+
+<!-- CHAT BUBBLE FOR ADMIN -->
+<div id="chatBubble" style="position:fixed;bottom:20px;right:20px;background:#ffffff;padding:16px;border-radius:12px;width:300px;box-shadow:0 6px 18px rgba(0,0,0,0.1);display:none;">
+<h3>Chats</h3>
+<div id="patientList"></div>
+</div>
+
+<script>
+function readJSON(k,d){const v=localStorage.getItem(k);return v?JSON.parse(v):d;}
+function writeJSON(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+let currentAdmin = readJSON('currentAdmin', {fullName:'Clinic Admin'});
+
+/* ---- LOAD PATIENTS ---- */
+function loadPatients(){
+ const patients = readJSON('patients',[]);
+ const box = document.getElementById('patientsBox');
+ box.innerHTML = '';
+ const now = Date.now();
+ patients.forEach(p=>{
+   const lastSeen = readJSON('online_'+p.email,0);
+   const online = (now - lastSeen) < 10000;
+   const div = document.createElement('div');
+   div.className='patient-item';
+   div.innerHTML = `<span><span class="statusDot ${online?'online':'offline'}"></span> ${p.fullName}<br><small>${p.email}</small></span><button style='background:#ff4d4f;margin-left:10px;' onclick='deletePatient("${p.email}")'>Delete</button>`;
+   div.querySelector('span').onclick = ()=>{
+       loadPersonalContact(p);
+       loadMedicalDentalHistory(p);
+   };
+   box.appendChild(div);
+ });
+}
+
+/* ---- DELETE PATIENT ---- */
+function deletePatient(email){
+ if(!confirm('Are you sure you want to delete this patient?')) return;
+ let patients = readJSON('patients',[]);
+ patients = patients.filter(p=>p.email!==email);
+ writeJSON('patients',patients);
+ let allAppointments = readJSON('allAppointments',[]);
+ allAppointments = allAppointments.filter(a=>a.patientEmail!==email);
+ writeJSON('allAppointments',allAppointments);
+ loadPatients();
+ loadAppointments();
+ alert('Patient deleted successfully');
+}
+
+/* ---- LOAD APPOINTMENTS ---- */
+function loadAppointments(){
+ const appts = readJSON('allAppointments',[]);
+ const box = document.getElementById('appointmentsBox');
+ box.innerHTML='';
+ appts.forEach(a=>{
+   const div=document.createElement('div');
+   div.className='appt-item';
+   div.textContent=`ID:${a.id} | ${a.patientName} | ${a.date} ${a.time} | ${a.serviceName} | ${a.paymentStatus}`;
+   box.appendChild(div);
+ });
+}
+
+/* ---- UPDATE PAYMENT ---- */
+function updatePayment(){
+ const id = Number(document.getElementById('payApptId').value);
+ const status = document.getElementById('payStatus').value;
+ let appts = readJSON('allAppointments',[]);
+ appts = appts.map(a=> a.id===id ? {...a, paymentStatus:status} : a);
+ writeJSON('allAppointments',appts);
+ alert('Updated');
+ loadAppointments();
+}
+
+/* ---- LOAD SERVICES ---- */
+function loadServices(){
+ const list = document.getElementById('servicesList');
+ const services = readJSON('services', []);
+ list.innerHTML='';
+ services.forEach(s=>{
+   const li = document.createElement('li');
+   li.textContent = `${s.name} — ₱${s.price}`;
+   list.appendChild(li);
+ });
+}
+
+/* ---- ADD / UPDATE SERVICE ---- */
+function addService(){
+ const name=document.getElementById('newServiceName').value.trim();
+ const price=Number(document.getElementById('newServicePrice').value);
+ if(!name||!price){alert('Fill all fields');return;}
+ let services=readJSON('services',[]);
+ const existing = services.find(s=>s.name.toLowerCase()===name.toLowerCase());
+ if(existing){ existing.price = price; }
+ else{ services.push({id:Date.now(),name,price}); }
+ writeJSON('services',services);
+ loadServices();
+ alert('Service added/updated');
+}
+
+/* ---- CHAT PANEL ---- */
+function openChatPanel(){
+ const box=document.getElementById('chatBubble');
+ box.style.display = box.style.display==='none'?'block':'none';
+ loadPatientList();
+}
+
+function loadPatientList(){
+ const pList=document.getElementById('patientList');
+ const patients=readJSON('patients',[]);
+ pList.innerHTML='';
+ const now=Date.now();
+ patients.forEach(p=>{
+   const lastSeen=readJSON('online_'+p.email,0);
+   const online=(now-lastSeen)<10000;
+   const div=document.createElement('div');
+   div.className='patient-item';
+   div.innerHTML=`<span class="statusDot ${online?'online':'offline'}"></span> ${p.fullName}<br><small>${p.email}</small>`;
+   div.onclick=()=>startChat(p); // Chat only from chat panel, not patient list
+   pList.appendChild(div);
+ });
+}
+
+function startChat(p){
+ writeJSON('chatUser',{type:'admin',name:currentAdmin.fullName});
+ writeJSON('chatRoom',{patientEmail:p.email,patientName:p.fullName});
+ window.open('chat.html','_blank');
+}
+
+/* ---- LOGOUT ---- */
+function logoutAdmin(){
+ localStorage.removeItem('currentAdmin');
+ window.location.href='index.html';
+}
+
+/* ---- PERSONAL & CONTACT ---- */
+function loadPersonalContact(patient){
+  const box = document.getElementById('personalContactContent');
+  if(!box) return;
+  box.innerHTML = `
+    <p><strong>Name:</strong> ${patient.fullName}</p>
+    <p><strong>Email:</strong> ${patient.email}</p>
+    <p><strong>Phone:</strong> ${patient.contactNumber || 'N/A'}</p>
+    <p><strong>Address:</strong> ${patient.address || 'N/A'}</p>
+  `;
+}
+
+/* ---- MEDICAL & DENTAL HISTORY ---- */
+function loadMedicalDentalHistory(patient){
+  const box = document.getElementById('historyContent');
+  if(!box) return;
+  box.innerHTML = `
+    <p><strong>Chronic Conditions:</strong> ${patient.chronic || 'None'}</p>
+    <p><strong>Allergies:</strong> ${patient.allergies || 'None'}</p>
+    <p><strong>Current Medications:</strong> ${patient.medications || 'None'}</p>
+    <p><strong>Previous Surgeries:</strong> ${patient.surgeries || 'None'}</p>
+    <p><strong>Dental History:</strong> ${patient.dentalHistory || 'None'}</p>
+    <p><strong>Current Symptoms:</strong> ${patient.currentSymptoms || 'None'}</p>
+    <p><strong>Medical Alerts:</strong> ${patient.alerts || 'None'}</p>
+  `;
+}
+
+/* ---- AUTO REFRESH ---- */
+setInterval(()=>{
+ loadPatients();
+ loadAppointments();
+ if(document.getElementById('chatBubble').style.display==='block') loadPatientList();
+},2000);
+
+loadPatients();
+loadAppointments();
+loadServices();
+
+function openChangePassword(){
+  // Prompt current, new, confirm password
+  const current = prompt('Enter current password:');
+  if(current === null) return; // Cancelled
+
+  const newPass = prompt('Enter new password:');
+  if(newPass === null) return;
+
+  const confirm = prompt('Confirm new password:');
+  if(confirm === null) return;
+
+  if(newPass !== confirm){
+    alert('New password and confirmation do not match');
+    return;
+  }
+
+  let admin = readJSON('currentAdmin', null);
+  if(!admin) { alert('No admin logged in'); return; }
+
+  // Check current password
+  if(admin.password && admin.password !== current){
+    alert('Current password is incorrect');
+    return;
+  }
+
+  // Save new password
+  admin.password = newPass;
+  writeJSON('currentAdmin', admin);
+
+  // Also update in admin list if exists
+  let admins = readJSON('admins', []);
+  admins = admins.map(a => a.email === admin.email ? admin : a);
+  writeJSON('admins', admins);
+
+  alert('Password changed successfully');
+}
+
+</script>
+</body>
+</html>

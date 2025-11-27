@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dental Clinic - Register</title>
+
+<!-- ⭐ FONT AWESOME ICONS ⭐ -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body { font-family:'Poppins', sans-serif; background-image: url("dental.webp"); display:flex; justify-content:center; align-items:center; height:100vh; margin:0;}
+.container { background:#ffffffb0; padding:30px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); width:350px; text-align:center;}
+
+.input-group { position:relative; width:100%; }
+
+input { width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ccc; box-sizing:border-box; }
+
+.eye-icon {
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    cursor:pointer;
+    color:#555;
+    font-size:18px;
+}
+
+button { width:100%; padding:10px; background:#99c0f3; border:none; border-radius:8px; cursor:pointer; font-weight:bold;}
+button:hover { background:#779fd3;}
+
+a { color:#5a9982; text-decoration:none; font-size:0.9rem;}
+
+#password-strength { height:8px; width:100%; background:#eee; border-radius:5px; margin-top:-5px; margin-bottom:10px;}
+#password-strength span { display:block; height:100%; border-radius:5px; transition:width 0.3s;}
+.weak { width:33%; background:#FF6B6B; }
+.medium { width:66%; background:#FFD93D; }
+.strong { width:100%; background:#6BCB77; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Registration</h2>
+
+<form id="registerForm">
+
+    <input type="text" id="name" placeholder="Full Name" required>
+    <input type="date" id="dob" required>
+    <input type="text" id="gender" placeholder="Gender" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="tel" id="phone" placeholder="Phone" required>
+
+    <!-- PASSWORD WITH EYE ICON -->
+    <div class="input-group">
+        <input type="password" id="password" placeholder="Password" required>
+        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('password', this)"></i>
+    </div>
+
+    <div id="password-strength"><span></span></div>
+
+    <button type="submit">Register</button>
+
+    <p><a href="index.html">Already have an account? Login</a></p>
+
+</form>
+</div>
+
+<script>
+// ⭐ SHOW / HIDE PASSWORD
+function togglePassword(id, icon) {
+    const input = document.getElementById(id);
+
+    if (input.type === "password") {
+        input.type = "text";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+    } else {
+        input.type = "password";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+    }
+}
+
+// ⭐ PASSWORD STRENGTH
+const passwordInput = document.getElementById('password');
+const strengthBar = document.querySelector('#password-strength span');
+
+passwordInput.addEventListener('input', function() {
+    const value = passwordInput.value;
+    let strength = 0;
+
+    if(value.length >= 6) strength++;
+    if(/[A-Z]/.test(value)) strength++;
+    if(/[0-9]/.test(value)) strength++;
+    if(/[\W]/.test(value)) strength++;
+
+    if(strength <= 1) strengthBar.className='weak';
+    else if(strength <= 3) strengthBar.className='medium';
+    else strengthBar.className='strong';
+});
+
+// ⭐ REGISTRATION LOGIC
+document.getElementById('registerForm').addEventListener('submit', function(e){
+    e.preventDefault();
+
+    const name = document.getElementById('name').value.trim();
+    const dob = document.getElementById('dob').value;
+    const gender = document.getElementById('gender').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const password = document.getElementById('password').value;
+
+    let users = JSON.parse(localStorage.getItem('patients') || '[]');
+
+    if(users.some(u => u.email === email)){
+        alert('Email already registered. Please login.');
+        return;
+    }
+
+    const newUser = {
+        name, dob, gender, email, phone, password,
+        address:'', homePhone:'', mobilePhone:'', emergencyContact:'', occupation:'',
+        chronic:'', allergies:'', medications:'', surgeries:'', dentalHistory:'', currentSymptoms:'', alerts:'',
+        diagnostics:'', treatments:'', progress:'', prescriptions:'', consent:'',
+        appointments:'', billing:'', insurance:'', communications:'', referrals:''
+    };
+
+    users.push(newUser);
+    localStorage.setItem('patients', JSON.stringify(users));
+    alert('Registration successful!');
+    window.location.href='index.html';
+});
+</script>
+
+</body>
+</html>

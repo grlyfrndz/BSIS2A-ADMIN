@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dental Clinic - Login</title>
+
+<!-- ⭐ FONT AWESOME ICONS ⭐ -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body { font-family:'Poppins', sans-serif; background-image: url("dental-bg.jpg"); display:flex; justify-content:center; align-items:center; height:100vh; margin:0;}
+.container { background:#ffffffe0; padding:30px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); width:350px; text-align:center;}
+.input-group { position:relative; width:100%; }
+input { width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ccc; box-sizing:border-box; }
+.eye-icon {
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    cursor:pointer;
+    color:#555;
+    font-size:18px;
+}
+button { width:100%; padding:10px; background:#99c0f3; border:none; border-radius:8px; cursor:pointer; font-weight:bold; margin:5px 0;}
+button:hover { background:#779fd3;}
+a { color:#5a9982; text-decoration:none; font-size:0.9rem; display:block; margin-top:10px;}
+#forgotSection { display:none; margin-top:15px; text-align:left; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Login</h2>
+
+<form id="loginForm">
+
+    <input type="email" id="email" placeholder="Email" required>
+
+    <!-- Password with Eye Icon -->
+    <div class="input-group">
+        <input type="password" id="password" placeholder="Password" required>
+        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('password', this)"></i>
+    </div>
+
+    <button type="submit">Login</button>
+</form>
+
+<a href="#" id="forgotLink">Forgot Password?</a>
+<a href="register.html">Register</a>
+
+<!-- Forgot Password Section -->
+<div id="forgotSection">
+    <h3>Reset Password</h3>
+
+    <input type="email" id="forgotEmail" placeholder="Enter your registered email">
+
+    <!-- New Password Eye Icon -->
+    <div class="input-group">
+        <input type="password" id="newPassword" placeholder="Enter new password">
+        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('newPassword', this)"></i>
+    </div>
+
+    <button id="resetBtn">Reset Password</button>
+    <button id="cancelForgot">Cancel</button>
+</div>
+
+</div>
+
+<script>
+// ⭐ Show/Hide Password using FontAwesome icons ⭐
+function togglePassword(id, icon) {
+    const input = document.getElementById(id);
+
+    if (input.type === "password") {
+        input.type = "text";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+    } else {
+        input.type = "password";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+    }
+}
+
+// Login logic
+document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const users = JSON.parse(localStorage.getItem('patients') || '[]');
+    const user = users.find(u => u.email === email && u.password === password);
+    if(user){
+        localStorage.setItem('currentPatient', JSON.stringify(user));
+        window.location.href = 'admin.html';
+    } else {
+        alert('Invalid email or password!');
+    }
+});
+
+// Show forgot password section
+document.getElementById('forgotLink').addEventListener('click', function(e){
+    e.preventDefault();
+    document.getElementById('forgotSection').style.display = 'block';
+});
+
+// Cancel forgot password
+document.getElementById('cancelForgot').addEventListener('click', function(){
+    document.getElementById('forgotSection').style.display = 'none';
+});
+
+// Reset password logic
+document.getElementById('resetBtn').addEventListener('click', function(){
+    const email = document.getElementById('forgotEmail').value.trim();
+    const newPassword = document.getElementById('newPassword').value.trim();
+    let users = JSON.parse(localStorage.getItem('patients') || '[]');
+    const userIndex = users.findIndex(u => u.email === email);
+
+    if(userIndex !== -1){
+        if(newPassword.length < 6){
+            alert('Password must be at least 6 characters.');
+            return;
+        }
+        users[userIndex].password = newPassword;
+        localStorage.setItem('patients', JSON.stringify(users));
+        alert('Password reset successfully! You can now login.');
+        document.getElementById('forgotSection').style.display = 'none';
+    } else {
+        alert('Email not found!');
+    }
+});
+</script>
+
+</body>
+</html>
